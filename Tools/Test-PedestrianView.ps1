@@ -36,7 +36,7 @@ foreach ($property in @('canFocus','isInteractive','builtinKeyNavigation','numer
         throw "The input field sets $property incorrectly, expected $value."
     }
 }
-$panel = Get-Method $assembly PedestrianTool Start
+$panel = Get-Method $assembly PedestrianTool BuildPanel
 if (-not (Has-Call $panel 'Add') -or -not ($panel.Body.Instructions | Where-Object {
         $_.Operand -and $_.Operand.DeclaringType.Name -eq 'InstanceIdField'
     })) { throw 'The actual map panel does not construct its field with the tested settings.' }

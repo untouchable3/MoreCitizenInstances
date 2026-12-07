@@ -17,7 +17,7 @@ namespace MoreCitizenInstances
             CitizenId = citizenId;
         }
 
-        internal string Label { get { return "实例 #" + InstanceId + " · 市民 #" + CitizenId; } }
+        internal string Label { get { return ModLanguage.Text("实例 #", "Instance #") + InstanceId + ModLanguage.Text(" · 市民 #", " · Citizen #") + CitizenId; } }
 
         internal static bool TryRead(CitizenManager manager, ushort id, out PedestrianSelection selection)
         {
@@ -131,7 +131,7 @@ namespace MoreCitizenInstances
         {
             if (instanceId >= HighInstancePool.FirstId || (instanceId == 0 && OverflowHooks.Ready
                 && OverflowHooks.NativePoolFull(Singleton<CitizenManager>.instance.m_instances)))
-                return OverflowHooks.Ready ? High.Spawn(point, instanceId) : new PedestrianResult("高位行人功能未就绪，请查看兼容列表和诊断包。");
+                return OverflowHooks.Ready ? High.Spawn(point, instanceId) : new PedestrianResult(ModLanguage.Text("高位行人功能未就绪，请查看兼容列表和诊断包。", "The high-ID pool is unavailable. Check compatibility and diagnostics."));
             return SpawnNative(point, (ushort)instanceId);
         }
 
@@ -139,19 +139,19 @@ namespace MoreCitizenInstances
         {
             PathUnit.Position lane;
             if (!FindLane(point, out lane))
-                return new PedestrianResult("点位附近 32 米内没有可用的人行道。");
+                return new PedestrianResult(ModLanguage.Text("点位附近 32 米内没有可用的人行道。", "No usable sidewalk within 32 m of the point."));
 
             Vector3 position = PathManager.CalculatePosition(lane);
             CitizenManager manager = Singleton<CitizenManager>.instance;
             SimulationManager simulation = Singleton<SimulationManager>.instance;
             Randomizer exact;
             if (requestedId != 0 && !ExactInstanceId.TryChoose(manager.m_instances, requestedId, out exact))
-                return new PedestrianResult("实例 #" + requestedId + " 无法分配。请选择已确认空闲的原版实例 ID。");
+                return new PedestrianResult(ModLanguage.Text("实例 #", "Instance #") + requestedId + ModLanguage.Text(" 无法分配。请选择已确认空闲的原版实例 ID。", " could not be allocated. Choose a free native instance ID."));
 
             const int age = 120;
             uint citizenId;
             if (!manager.CreateCitizen(out citizenId, age, 0, ref simulation.m_randomizer))
-                return new PedestrianResult("市民记录池没有空闲槽位。");
+                return new PedestrianResult(ModLanguage.Text("市民记录池没有空闲槽位。", "No free citizen record slots."));
 
             ushort instanceId = 0;
             bool spawned = false;
@@ -159,19 +159,19 @@ namespace MoreCitizenInstances
             {
                 CitizenInfo info = manager.m_citizens.m_buffer[citizenId].GetCitizenInfo(citizenId);
                 if (info == null || !(info.m_citizenAI is ResidentAI))
-                    return new PedestrianResult("找不到普通居民行人模型。");
+                    return new PedestrianResult(ModLanguage.Text("找不到普通居民行人模型。", "No pedestrian model found for an ordinary resident."));
 
                 if (requestedId == 0)
                 {
                     if (!manager.CreateCitizenInstance(out instanceId, ref simulation.m_randomizer, info, citizenId))
-                        return new PedestrianResult("原版实例池已满。");
+                        return new PedestrianResult(ModLanguage.Text("原版实例池已满。", "The native instance pool is full."));
                 }
                 else
                 {
                     if (!ExactInstanceId.TryChoose(manager.m_instances, requestedId, out exact)
                         || !manager.CreateCitizenInstance(out instanceId, ref exact, info, citizenId)
                         || instanceId != requestedId)
-                        return new PedestrianResult("原版分配器没有返回指定实例 ID。");
+                        return new PedestrianResult(ModLanguage.Text("原版分配器没有返回指定实例 ID。", "The native allocator did not return the requested instance ID."));
                 }
 
                 CitizenInstance[] instances = manager.m_instances.m_buffer;
@@ -190,7 +190,7 @@ namespace MoreCitizenInstances
 
                 PedestrianSelection selection;
                 if (!PedestrianSelection.TryRead(manager, instanceId, out selection) || selection.CitizenId != citizenId)
-                    return new PedestrianResult("生成后无法确认市民和行人实例的双向引用，已撤销。");
+                    return new PedestrianResult(ModLanguage.Text("生成后无法确认市民和行人实例的双向引用，已撤销。", "The citizen and instance could not be matched. Spawn reverted."));
 
                 lock (testCitizens)
                 {
@@ -198,7 +198,7 @@ namespace MoreCitizenInstances
                     hasNativeTests = true;
                 }
                 spawned = true;
-                return new PedestrianResult("已生成并选中 " + selection.Label + " · 请选择另一个点位开始步行。", selection);
+                return new PedestrianResult(ModLanguage.Text("已生成并选中 ", "Spawned and selected ") + selection.Label + ModLanguage.Text(" · 请选择另一个点位开始步行。", " · Pick another point to start walking."), selection);
             }
             finally
             {
@@ -213,25 +213,25 @@ namespace MoreCitizenInstances
                 return High.Walk(selection, target);
             CitizenManager manager = Singleton<CitizenManager>.instance;
             if (!selection.IsCurrent(manager))
-                return new PedestrianResult("所选行人已离开或实例被复用，请重新选择。", default(PedestrianSelection));
+                return new PedestrianResult(ModLanguage.Text("所选行人已离开或实例被复用，请重新选择。", "The pedestrian left or its instance was reused. Select again."), default(PedestrianSelection));
 
             CitizenInstance[] instances = manager.m_instances.m_buffer;
             ushort id = checked((ushort)selection.InstanceId);
             Vector3 origin = instances[id].GetLastFramePosition();
             PathUnit.Position start, end;
             if (!FindLane(origin, out start) || !FindLane(target, out end))
-                return new PedestrianResult("起点或终点附近没有可用的人行道。");
+                return new PedestrianResult(ModLanguage.Text("起点或终点附近没有可用的人行道。", "No usable sidewalk near the start or destination."));
 
             Vector3 destination = PathManager.CalculatePosition(end);
             if ((origin - destination).sqrMagnitude <= ArrivalDistanceSquared)
-                return new PedestrianResult("所选行人已在目标附近，请选择更远的点位。");
+                return new PedestrianResult(ModLanguage.Text("所选行人已在目标附近，请选择更远的点位。", "The pedestrian is already near the destination. Pick a point farther away."));
 
             PathManager paths = Singleton<PathManager>.instance;
             SimulationManager simulation = Singleton<SimulationManager>.instance;
             uint path;
             if (!paths.CreatePath(out path, ref simulation.m_randomizer, simulation.m_currentBuildIndex, start, end,
                 NetInfo.LaneType.Pedestrian, VehicleInfo.VehicleType.None, VehicleInfo.VehicleCategory.None, 20000f))
-                return new PedestrianResult("游戏未能提交寻路请求。");
+                return new PedestrianResult(ModLanguage.Text("游戏未能提交寻路请求。", "The game could not submit the path request."));
 
             uint previousPath = instances[id].m_path;
             instances[id].m_path = path;
@@ -255,7 +255,7 @@ namespace MoreCitizenInstances
                 StartedAt = simulation.m_currentFrameIndex
             };
             RouteResult = null;
-            return new PedestrianResult("已提交步行寻路 · " + selection.Label + " · Path #" + path);
+            return new PedestrianResult(ModLanguage.Text("已提交步行寻路 · ", "Walking path requested · ") + selection.Label + " · Path #" + path);
         }
 
         internal PedestrianResult Delete(PedestrianSelection selection)
@@ -264,7 +264,7 @@ namespace MoreCitizenInstances
                 return High.Delete(selection);
             CitizenManager manager = Singleton<CitizenManager>.instance;
             if (!selection.IsCurrent(manager))
-                return new PedestrianResult("所选行人已离开或实例被复用，未删除。", default(PedestrianSelection));
+                return new PedestrianResult(ModLanguage.Text("所选行人已离开或实例被复用，未删除。", "The pedestrian left or its instance was reused. Nothing was deleted."), default(PedestrianSelection));
 
             manager.ReleaseCitizen(selection.CitizenId);
             ushort id = checked((ushort)selection.InstanceId);
@@ -279,8 +279,8 @@ namespace MoreCitizenInstances
             bool instanceReleased = ExactInstanceId.TryChoose(manager.m_instances, id, out unused);
             bool citizenReleased = manager.m_citizens.m_buffer[selection.CitizenId].m_flags == Citizen.Flags.None;
             return new PedestrianResult(instanceReleased && citizenReleased
-                ? "已删除并验证释放 " + selection.Label
-                : "已调用原版删除，但记录未同时清空。请检查游戏日志。", default(PedestrianSelection));
+                ? ModLanguage.Text("已删除并验证释放 ", "Deleted and verified release of ") + selection.Label
+                : ModLanguage.Text("已调用原版删除，但记录未同时清空。请检查游戏日志。", "Native deletion ran, but both records could not be verified as cleared. Check the game log."), default(PedestrianSelection));
         }
 
         internal void SampleWalk(uint frame)
@@ -292,7 +292,7 @@ namespace MoreCitizenInstances
             PedestrianSelection selection = walking.Pedestrian;
             if (!selection.IsCurrent(manager))
             {
-                EndWalk("步行结束前行人离开、换乘或已释放，未确认抵达。");
+                EndWalk(ModLanguage.Text("步行结束前行人离开、换乘或已释放，未确认抵达。", "The pedestrian left, transferred, or was released before arrival could be confirmed."));
                 return;
             }
 
@@ -303,18 +303,18 @@ namespace MoreCitizenInstances
             {
                 if (IsManualNative(selection.CitizenId, (ushort)selection.InstanceId))
                     HoldAtDestination(manager, selection, position);
-                EndWalk("已步行抵达目标约 3 米内 · " + selection.Label);
+                EndWalk(ModLanguage.Text("已步行抵达目标约 3 米内 · ", "Walked to within about 3 m of the destination · ") + selection.Label);
             }
             else if (data.m_path == 0 || unchecked(frame - walking.StartedAt) >= RouteTimeoutFrames)
             {
                 if (IsManualNative(selection.CitizenId, (ushort)selection.InstanceId))
                     HoldAtDestination(manager, selection, position);
-                EndWalk("寻路中断或超时 · 距目标约 " + Mathf.Sqrt(remainingSquared).ToString("F1") + " 米。");
+                EndWalk(ModLanguage.Text("寻路中断或超时 · 距目标约 ", "Route interrupted or timed out · About ") + Mathf.Sqrt(remainingSquared).ToString("F1") + ModLanguage.Text(" 米。", " m to the destination."));
             }
             else if (!walking.ReportedMovement && (position - walking.Origin).sqrMagnitude >= 1f)
             {
                 walking.ReportedMovement = true;
-                RouteResult = new PedestrianResult("已观察到行人移动 · " + selection.Label);
+                RouteResult = new PedestrianResult(ModLanguage.Text("已观察到行人移动 · ", "Pedestrian movement detected · ") + selection.Label);
                 Diagnostics.Record(RouteResult.Text);
                 Debug.Log("[MoreCitizenInstances] " + RouteResult.Text);
             }
@@ -327,7 +327,7 @@ namespace MoreCitizenInstances
             var manager = Singleton<CitizenManager>.instance;
             HoldAtDestination(manager, selection, data.GetLastFramePosition());
             if (walking != null && walking.Pedestrian.InstanceId == instance && walking.Pedestrian.CitizenId == selection.CitizenId)
-                EndWalk((arrived ? "已步行抵达目标 · " : "寻路失败，测试行人留在原地 · ") + selection.Label);
+                EndWalk((arrived ? ModLanguage.Text("已步行抵达目标 · ", "Reached the destination · ") : ModLanguage.Text("寻路失败，测试行人留在原地 · ", "Pathfinding failed. The test pedestrian is waiting in place · ")) + selection.Label);
             return true;
         }
 

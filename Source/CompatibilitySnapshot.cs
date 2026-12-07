@@ -34,7 +34,7 @@ namespace MoreCitizenInstances
             Enabled = enabled;
         }
 
-        internal string State { get { return !Enabled.HasValue ? "已加载" : Enabled.Value ? "已启用" : "已停用"; } }
+        internal string State { get { return !Enabled.HasValue ? ModLanguage.Text("已加载", "Loaded") : Enabled.Value ? ModLanguage.Text("已启用", "Enabled") : ModLanguage.Text("已停用", "Disabled"); } }
     }
 
     internal sealed class CompatibilitySnapshot

@@ -50,7 +50,7 @@ namespace MoreCitizenInstances
                 }
                 return Select(DataLocation.saveLocation, paths);
             }
-            catch (Exception ex) { return new LatestSaveAttachment("读取本地存档列表失败 · " + ex.Message); }
+            catch (Exception ex) { return new LatestSaveAttachment(ModLanguage.Text("读取本地存档列表失败 · ", "Could not read the local save list · ") + ex.Message); }
         }
 
         internal static LatestSaveAttachment Select(string directory, IEnumerable<string> paths)
@@ -67,7 +67,7 @@ namespace MoreCitizenInstances
                     (file.LastWriteTimeUtc == newest.LastWriteTimeUtc && String.CompareOrdinal(file.FullName, newest.FullName) < 0))
                     newest = file;
             }
-            return newest == null ? new LatestSaveAttachment("找不到游戏已识别的本地存档。") : new LatestSaveAttachment(newest);
+            return newest == null ? new LatestSaveAttachment(ModLanguage.Text("找不到游戏已识别的本地存档。", "No local save recognized by the game was found.")) : new LatestSaveAttachment(newest);
         }
 
         internal void WriteTo(ZipOutputStream zip)
@@ -90,7 +90,7 @@ namespace MoreCitizenInstances
         {
             if (length == 0 || source.Length != length || File.GetLastWriteTimeUtc(path) != modifiedUtc ||
                 File.GetCreationTimeUtc(path) != createdUtc)
-                throw new IOException("存档为空或已在预览后更改，请重新勾选以更新预览。");
+                throw new IOException(ModLanguage.Text("存档为空或已在预览后更改，请重新勾选以更新预览。", "The save is empty or changed after preview. Select the checkbox again to refresh it."));
         }
     }
 }

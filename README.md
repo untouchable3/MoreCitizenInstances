@@ -2,6 +2,8 @@
 
 [English](README.en.md) · [开发者适配指南](MCI_COMPATIBILITY_GUIDE.md)
 
+**最终预发布版：0.2.25-experimental。** 模组设置顶部可切换简体中文和 English。
+
 ## 1. 模组功能
 
 为《城市：天际线》一代增加 65,536 个普通步行居民实例。

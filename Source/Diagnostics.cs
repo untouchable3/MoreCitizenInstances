@@ -18,13 +18,19 @@ namespace MoreCitizenInstances
         private static readonly Queue<string> events = new Queue<string>();
         private static int busy;
         private static int probeSequence;
-        private static volatile string lastProbe = "可运行自检或检查已加载城市的网格。";
+        private static volatile string lastProbe;
         private static volatile string status = String.Empty;
 
         internal static bool IsBusy { get { return Interlocked.CompareExchange(ref busy, 0, 0) != 0; } }
         internal static string Status { get { return status; } }
-        internal static string LastProbe { get { return lastProbe; } }
+        internal static string LastProbe { get { return lastProbe ?? String.Empty; } }
         internal static int ProbeSequence { get { return Interlocked.CompareExchange(ref probeSequence, 0, 0); } }
+
+        internal static void RefreshLanguage()
+        {
+            lastProbe = null;
+            if (!IsBusy) status = String.Empty;
+        }
 
         internal static void RecordProbe(string result)
         {
@@ -52,7 +58,7 @@ namespace MoreCitizenInstances
         private static string DirectoryPath()
         {
             string root = Application.persistentDataPath;
-            if (String.IsNullOrEmpty(root)) throw new IOException("找不到游戏数据目录。");
+            if (String.IsNullOrEmpty(root)) throw new IOException(ModLanguage.Text("找不到游戏数据目录。", "The game data folder could not be found."));
             return Path.Combine(root, "MoreCitizenInstances/Diagnostics");
         }
 
@@ -64,7 +70,7 @@ namespace MoreCitizenInstances
                 Directory.CreateDirectory(path);
                 Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
             }
-            catch (Exception ex) { status = "打开诊断目录失败 · " + ex.Message; }
+            catch (Exception ex) { status = ModLanguage.Text("打开诊断目录失败 · ", "Could not open the diagnostics folder · ") + ex.Message; }
         }
 
         internal static void Begin(LatestSaveAttachment save)
@@ -72,7 +78,7 @@ namespace MoreCitizenInstances
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
             try
             {
-                status = "正在导出诊断包…";
+                status = ModLanguage.Text("正在导出诊断包…", "Exporting diagnostics…");
                 string folder = DirectoryPath();
                 string log = Path.Combine(Application.dataPath, "output_log.txt");
                 if (!File.Exists(log)) log = Path.Combine(Application.persistentDataPath, "Player.log");
@@ -119,15 +125,15 @@ namespace MoreCitizenInstances
                     {
                         string attachment;
                         string path = WriteBundle(folder, summary, mods, recent, log, save, out attachment);
-                        status = "已导出 · " + path + (attachment.Length == 0 ? "" : "\n" + attachment);
+                        status = ModLanguage.Text("已导出 · ", "Exported · ") + path + (attachment.Length == 0 ? "" : "\n" + attachment);
                     }
-                    catch (Exception ex) { status = "导出失败 · " + ex.Message; }
+                    catch (Exception ex) { status = ModLanguage.Text("导出失败 · ", "Export failed · ") + ex.Message; }
                     finally { Interlocked.Exchange(ref busy, 0); }
-                })) throw new IOException("后台写入任务未启动。");
+                })) throw new IOException(ModLanguage.Text("后台写入任务未启动。", "The background export could not start."));
             }
             catch (Exception ex)
             {
-                status = "导出失败 · " + ex.Message;
+                status = ModLanguage.Text("导出失败 · ", "Export failed · ") + ex.Message;
                 Interlocked.Exchange(ref busy, 0);
             }
         }
@@ -152,7 +158,7 @@ namespace MoreCitizenInstances
                         string reason = save.UnavailableReason;
                         if (reason == null)
                         {
-                            attachment = "已附上存档 · " + save.Preview;
+                            attachment = ModLanguage.Text("已附上存档 · ", "Save attached · ") + save.Preview;
                             try
                             {
                                 WriteArchive(stream, summary + "\n" + attachment, mods, recent, tail, save);
@@ -164,7 +170,7 @@ namespace MoreCitizenInstances
                         }
                         if (!attached)
                         {
-                            attachment = "本次未附上存档 · " + reason;
+                            attachment = ModLanguage.Text("本次未附上存档 · ", "No save attached · ") + reason;
                             summary += "\n" + attachment;
                             // An interrupted save entry may already have written bytes to the ZIP.
                             stream.SetLength(0);

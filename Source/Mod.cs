@@ -6,13 +6,13 @@ using ColossalFramework.Threading;
 using ICities;
 using UnityEngine;
 
-[assembly: AssemblyVersion("0.2.23.0")]
+[assembly: AssemblyVersion("0.2.25.0")]
 
 namespace MoreCitizenInstances
 {
     public sealed class Mod : IUserMod
     {
-        internal const string Version = "0.2.23-experimental";
+        internal const string Version = "0.2.25-experimental";
         private const string LogPrefix = "[MoreCitizenInstances " + Version + "] ";
         private static int generation;
         internal static volatile bool Enabled;
@@ -21,6 +21,7 @@ namespace MoreCitizenInstances
 
         public void OnEnabled()
         {
+            ModLanguage.Load();
             Enabled = true;
             int current = ++generation;
             HarmonyHelper.DoOnHarmonyReady(delegate
@@ -99,7 +100,7 @@ namespace MoreCitizenInstances
             PedestrianSession city = ProbeLoading.Pedestrians;
             if (city == null)
             {
-                RunAndLog(delegate { return "SKIP: 请先加载城市。"; });
+                RunAndLog(delegate { return ModLanguage.Text("SKIP: 请先加载城市。", "SKIP: Load a city first."); });
                 return;
             }
 
@@ -111,8 +112,8 @@ namespace MoreCitizenInstances
                 RunAndLog(delegate
                 {
                     CitizenManager manager = Singleton<CitizenManager>.instance;
-                    return DualPoolExperiment.RunLiveProbe(manager) + " 实际低位实例 " + manager.m_instanceCount
-                        + "，实际高位行人 " + city.High.Count + "。";
+                    return DualPoolExperiment.RunLiveProbe(manager) + ModLanguage.Text(" 实际低位实例 ", " Live native instances: ") + manager.m_instanceCount
+                        + ModLanguage.Text("，实际高位行人 ", ", live high pedestrians: ") + city.High.Count + ModLanguage.Text("。", ".");
                 });
             });
         }

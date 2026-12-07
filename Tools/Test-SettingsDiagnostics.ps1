@@ -51,7 +51,8 @@ foreach ($phrase in @($reviewed.ToString(),$other.ToString(),'与离线扫描版
 Check ($settings.GetMethod('Add',$flags).GetParameters().Length -eq 3) 'Missing settings page entry'
 Check ($settings.GetMethod('CompatibilityPage',$flags) -and $settings.GetMethod('DiagnosticsPage',$flags)) 'Missing settings tab'
 Add-Type -Path (Join-Path $GameDirectory 'Mono\lib\mono\2.0\Mono.Cecil.dll')
-$settingsIL = ([Mono.Cecil.AssemblyFactory]::GetAssembly($ModPath)).MainModule.Types | Where-Object Name -eq SettingsPage
+$moduleIL = ([Mono.Cecil.AssemblyFactory]::GetAssembly($ModPath)).MainModule
+$settingsIL = $moduleIL.Types | Where-Object Name -eq SettingsPage
 $table = $settingsIL.Methods | Where-Object Name -eq TableRow
 $cells = @($table.Body.Instructions | Where-Object { $_.Operand.Name -eq 'Cell' })
 Check ($cells.Count -eq 4) 'Expected four aligned cells per compatibility table row'
@@ -80,8 +81,34 @@ Check ($feature.Invoke($null,@('MovableBridge',$list[0],1)) -eq '未启用') 'Un
 Check ($feature.Invoke($null,@('NodeControllerRenewal',$list[0],1)) -eq '未启用') 'Unbound node gap adapter shown as active'
 Write-Output 'PASS: compact compatibility rows reflect active, inactive, disabled and ambiguous adapter states'
 
+$language = $mod.GetType('MoreCitizenInstances.ModLanguage',$true)
+$languageIL = $moduleIL.Types | Where-Object Name -eq ModLanguage
+$buildUi = $settingsIL.Methods | Where-Object Name -eq Build
+$changeLanguage = $settingsIL.Methods | Where-Object Name -eq OnLanguageChanged
+$readLanguage = $languageIL.Methods | Where-Object Name -eq Load
+$writeLanguage = $languageIL.Methods | Where-Object Name -eq Select
+Check (($buildUi.Body.Instructions.Operand.Name -contains 'AddDropdown') -and
+    ($changeLanguage.Body.Instructions.Operand.Name -contains 'UpdateTabTitles') -and
+    ($changeLanguage.Body.Instructions.Operand.Name -contains 'RefreshLanguage') -and
+    ($readLanguage.Body.Instructions.Operand.Name -contains 'get_value') -and
+    ($writeLanguage.Body.Instructions.Operand.Name -contains 'set_value')) 'Language settings must rebuild the page and use the game preference'
+$chosenLanguage = $language.GetField('selected',$flags)
+$normalizeLanguage = $language.GetMethod('Normalize',$flags)
+$previous = $chosenLanguage.GetValue($null)
+try {
+    Check ($normalizeLanguage.Invoke($null,@([int]1)) -eq 1 -and $normalizeLanguage.Invoke($null,@([int]17)) -eq 0) 'Invalid saved language fallback'
+    $chosenLanguage.SetValue($null,[int]1)
+    Check ($stateProp.GetValue($list[0],$null) -eq 'Enabled' -and
+        $feature.Invoke($null,@('TrafficManager',$list[0],1)) -eq 'Inactive') 'English labels did not reach actual settings readouts'
+    $chosenLanguage.SetValue($null,[int]0)
+    Check ($stateProp.GetValue($list[0],$null) -eq '已启用' -and
+        $feature.Invoke($null,@('TrafficManager',$list[0],1)) -eq '未启用') 'Chinese labels not restored'
+} finally { $chosenLanguage.SetValue($null,$previous) }
+Write-Output 'PASS: the language dropdown uses the saved game preference, refreshes the UI, and both languages reach the settings readouts.'
+
 $record = $diagnostics.GetMethod('Record',$flags)
 Check ([string]::IsNullOrEmpty($diagnostics.GetProperty('Status',$flags).GetValue($null,$null))) 'Idle diagnostics should have no export prompt'
+Check ([string]::IsNullOrEmpty($diagnostics.GetProperty('LastProbe',$flags).GetValue($null,$null))) 'Idle diagnostics should have no tool prompt'
 for ($i=0; $i -lt 230; $i++) { [void]$record.Invoke($null,@("event.$i!")) }
 $probe = $diagnostics.GetMethod('RecordProbe',$flags)
 [void]$probe.Invoke($null,@('高位网格检查'))

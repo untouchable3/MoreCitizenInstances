@@ -342,7 +342,7 @@ namespace MoreCitizenInstances
                 string status = city.High.TestCitizenStatus(citizenID);
                 if (status == null && city.IsManualNative(citizenID, data.m_instance))
                     status = Singleton<CitizenManager>.instance.m_instances.m_buffer[data.m_instance].m_path != 0
-                        ? "测试行人 · 前往指定点位" : "测试行人 · 等待指定目的地";
+                        ? ModLanguage.Text("测试行人 · 前往指定点位", "Test pedestrian · Walking to destination") : ModLanguage.Text("测试行人 · 等待指定目的地", "Test pedestrian · Waiting for a destination");
                 if (status != null)
                 {
                     target = InstanceID.Empty;

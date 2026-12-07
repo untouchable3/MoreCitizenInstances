@@ -232,7 +232,7 @@ namespace MoreCitizenInstances
             {
                 HighWalker w;
                 if (!citizens.TryGetValue(citizenId, out w) || w.Source != 0) return null;
-                return w.HasDestination ? "测试行人 · 前往指定点位" : "测试行人 · 等待指定目的地";
+                return w.HasDestination ? ModLanguage.Text("测试行人 · 前往指定点位", "Test pedestrian · Walking to destination") : ModLanguage.Text("测试行人 · 等待指定目的地", "Test pedestrian · Waiting for a destination");
             }
         }
         internal void ForgetCitizen(uint citizenId)
@@ -268,24 +268,24 @@ namespace MoreCitizenInstances
             lock (gate)
             {
                 uint id = Choose(requestedId);
-                if (id == 0) return new PedestrianResult("高位实例不可分配。请检查 ID、空闲容量和存档诊断。");
+                if (id == 0) return new PedestrianResult(ModLanguage.Text("高位实例不可分配。请检查 ID、空闲容量和存档诊断。", "The high instance could not be allocated. Check the ID, free capacity, and save diagnostics."));
                 PathUnit.Position lane;
-                if (!PedestrianSession.FindLane(point, out lane)) return new PedestrianResult("点位附近 32 米内没有可用的人行道。");
+                if (!PedestrianSession.FindLane(point, out lane)) return new PedestrianResult(ModLanguage.Text("点位附近 32 米内没有可用的人行道。", "No usable sidewalk within 32 m of the point."));
                 CitizenManager manager = Singleton<CitizenManager>.instance;
                 uint citizen;
                 if (!manager.CreateCitizen(out citizen, 120, 0, ref Singleton<SimulationManager>.instance.m_randomizer))
-                    return new PedestrianResult("市民记录池没有空闲槽位。");
+                    return new PedestrianResult(ModLanguage.Text("市民记录池没有空闲槽位。", "No free citizen record slots."));
                 bool committed = false;
                 try
                 {
                     ushort prefab;
                     float speed;
-                    if (!ResidentPrefab(citizen, out prefab, out speed)) return new PedestrianResult("找不到可步行的普通居民模型。");
+                    if (!ResidentPrefab(citizen, out prefab, out speed)) return new PedestrianResult(ModLanguage.Text("找不到可步行的普通居民模型。", "No pedestrian model found for an ordinary resident."));
                     Insert(New(id, citizen, prefab, speed, lane));
                     manager.m_citizens.m_buffer[citizen].CurrentLocation = Citizen.Location.Moving;
                     committed = true;
                     PedestrianSelection selection = new PedestrianSelection(id, citizen);
-                    return new PedestrianResult("已生成并选中高位行人 · " + selection.Label + " · 请选择另一个点位开始步行。", selection);
+                    return new PedestrianResult(ModLanguage.Text("已生成并选中高位行人 · ", "Spawned and selected a high-ID pedestrian · ") + selection.Label + ModLanguage.Text(" · 请选择另一个点位开始步行。", " · Pick another point to start walking."), selection);
                 }
                 finally { if (!committed) manager.ReleaseCitizen(citizen); }
             }
@@ -338,9 +338,9 @@ namespace MoreCitizenInstances
             {
                 HighWalker w = Find(selection.InstanceId);
                 if (w == null || w.View.CitizenId != selection.CitizenId || !HasOwner(w)) return Gone();
-                if (w.WaitingForNative) return new PedestrianResult("该居民正在等待原版交通实例。");
+                if (w.WaitingForNative) return new PedestrianResult(ModLanguage.Text("该居民正在等待原版交通实例。", "This resident is waiting for a native transport instance."));
                 Vector3 originalDestination = w.Detour ? w.CityDestination : w.Destination;
-                if (!Request(w, target)) return new PedestrianResult("高位行人未能提交步行寻路，请检查道路点位和寻路容量。");
+                if (!Request(w, target)) return new PedestrianResult(ModLanguage.Text("高位行人未能提交步行寻路，请检查道路点位和寻路容量。", "Could not submit a walking path. Check the road points and pathfinding capacity."));
                 if (w.Source != 0)
                 {
                     w.Detour = true;
@@ -349,7 +349,7 @@ namespace MoreCitizenInstances
                 w.AnnounceMovement = true;
                 w.CrossingReplans = 0;
                 RouteResult = null;
-                return new PedestrianResult("已提交高位步行寻路 · " + selection.Label + " · Path #" + w.Path);
+                return new PedestrianResult(ModLanguage.Text("已提交高位步行寻路 · ", "High-ID walking path requested · ") + selection.Label + " · Path #" + w.Path);
             }
         }
         private static bool Request(HighWalker w, Vector3 target)
@@ -374,7 +374,7 @@ namespace MoreCitizenInstances
         }
         private static PedestrianResult Gone()
         {
-            return new PedestrianResult("所选高位行人已离开或实例被复用，请重新选择。", default(PedestrianSelection));
+            return new PedestrianResult(ModLanguage.Text("所选高位行人已离开或实例被复用，请重新选择。", "The high-ID pedestrian left or its instance was reused. Select again."), default(PedestrianSelection));
         }
         internal PedestrianResult Delete(PedestrianSelection selection)
         {
@@ -393,12 +393,12 @@ namespace MoreCitizenInstances
                 if (keepNaturalResident && w.Source != 0)
                 {
                     Drop(w);
-                    return new PedestrianResult("已移除高位行人实例，保留市民记录", default(PedestrianSelection));
+                    return new PedestrianResult(ModLanguage.Text("已移除高位行人实例，保留市民记录", "Removed the high instance and kept the citizen record"), default(PedestrianSelection));
                 }
                 Remove(w);
                 Singleton<CitizenManager>.instance.ReleaseCitizen(selection.CitizenId);
                 bool released = Singleton<CitizenManager>.instance.m_citizens.m_buffer[selection.CitizenId].m_flags == Citizen.Flags.None;
-                return new PedestrianResult((released ? "已删除并验证释放高位行人 · " : "已移除高位实例，市民记录未清空 · ") +
+                return new PedestrianResult((released ? ModLanguage.Text("已删除并验证释放高位行人 · ", "Deleted and verified release of a high-ID pedestrian · ") : ModLanguage.Text("已移除高位实例，市民记录未清空 · ", "Removed the high instance, but the citizen record was not cleared · ")) +
                     selection.Label, default(PedestrianSelection));
             }
         }
@@ -500,7 +500,7 @@ namespace MoreCitizenInstances
                 if (w.AnnounceMovement)
                 {
                     w.AnnounceMovement = false;
-                    Report("已观察到高位行人移动 · 实例 #" + w.View.InstanceId);
+                    Report(ModLanguage.Text("已观察到高位行人移动 · 实例 #", "High-ID pedestrian movement detected · Instance #") + w.View.InstanceId);
                 }
             }
             long cell = CellKey(w.View.Position);
@@ -566,7 +566,7 @@ namespace MoreCitizenInstances
             {
                 w.Detour = false;
                 w.CrossingReplans = 0;
-                Report((success ? "已步行抵达自选目标" : "自选路线中断") + "，恢复原城市行程 · 高位实例 #" + w.View.InstanceId);
+                Report((success ? ModLanguage.Text("已步行抵达自选目标", "Reached the selected point") : ModLanguage.Text("自选路线中断", "The route to the selected point was interrupted")) + ModLanguage.Text("，恢复原城市行程 · 高位实例 #", ". Resuming original city journey · High instance #") + w.View.InstanceId);
                 if (Request(w, w.CityDestination)) return;
                 success = false;
             }
@@ -575,7 +575,7 @@ namespace MoreCitizenInstances
                 Remove(w);
                 if (TripEnded != null) TripEnded(w.View.CitizenId, w.Source, w.Target, success);
             }
-            else Report((success ? "已步行抵达目标 · 高位实例 #" : "高位行人寻路失败或道路已变更 · 实例 #") + w.View.InstanceId);
+            else Report((success ? ModLanguage.Text("已步行抵达目标 · 高位实例 #", "Reached the destination · High instance #") : ModLanguage.Text("高位行人寻路失败或道路已变更 · 实例 #", "High-ID pathfinding failed or a road changed · Instance #")) + w.View.InstanceId);
         }
         private void Report(string message)
         {

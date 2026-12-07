@@ -57,7 +57,7 @@ namespace MoreCitizenInstances
                 else if (nativeHit)
                     owner.SelectCitizen(id);
                 else
-                    owner.SetStatus("未点中行人。请拉近镜头后重试。");
+                    owner.SetStatus(ModLanguage.Text("未点中行人。请拉近镜头后重试。", "No pedestrian selected. Zoom in and try again."));
                 return false;
             }
 
@@ -70,7 +70,7 @@ namespace MoreCitizenInstances
             if (RayCast(input, out result))
                 owner.SelectPoint(result.m_hitPos);
             else
-                owner.SetStatus("没有点中地面或道路。");
+                owner.SetStatus(ModLanguage.Text("没有点中地面或道路。", "No ground or road was hit."));
             return false;
         }
 
@@ -167,16 +167,37 @@ namespace MoreCitizenInstances
 
         private void Start()
         {
+            BuildPanel();
+        }
+
+        internal static void RefreshLanguage()
+        {
+            PedestrianTool tool = openTool;
+            if (tool == null || tool.panel == null) return;
+            UIPanel previous = tool.panel;
+            Vector3 position = previous.relativePosition;
+            string requested = tool.requestedId.text;
+            previous.Hide();
+            tool.BuildPanel();
+            tool.panel.relativePosition = position;
+            tool.requestedId.text = requested;
+            tool.displayedRoute = tool.Selection.InstanceId >= HighInstancePool.FirstId
+                ? tool.session.High.RouteResult : tool.session.RouteResult;
+            Destroy(previous.gameObject);
+        }
+
+        private void BuildPanel()
+        {
             UIView view = UIView.GetAView();
             panel = (UIPanel)view.AddUIComponent(typeof(UIPanel));
             panel.name = "MCIPedestrianTest";
             panel.backgroundSprite = "MenuPanel2";
             panel.isInteractive = true;
-            panel.size = new Vector2(426f, 262f);
+            panel.size = new Vector2(426f, 276f);
             panel.relativePosition = new Vector3(Mathf.Clamp(view.fixedWidth - panel.width - 26f, 0f, 820f), 90f);
 
-            Label(14, 11, 300, 26, "行人测试工具");
-            Button(350, 6, 64, "关闭", Close);
+            Label(14, 11, 300, 26, ModLanguage.Text("行人测试工具", "Pedestrian Test Tool"));
+            Button(350, 6, 64, ModLanguage.Text("关闭", "Close"), Close);
             UIDragHandle drag = panel.AddUIComponent<UIDragHandle>();
             drag.target = panel;
             drag.relativePosition = Vector3.zero;
@@ -185,18 +206,18 @@ namespace MoreCitizenInstances
             drag.constrainToScreen = true;
             drag.BringToFront();
 
-            Button(12, 40, 112, "选择地图点位", delegate { BeginPicking(PedestrianPickMode.Point); });
-            Button(132, 40, 112, "选择市民", delegate { BeginPicking(PedestrianPickMode.Citizen); });
-            Label(254, 44, 160, 24, "实例 ID（可选）");
+            Button(12, 40, 112, ModLanguage.Text("选择地图点位", "Pick map point"), delegate { BeginPicking(PedestrianPickMode.Point); });
+            Button(132, 40, 112, ModLanguage.Text("选择市民", "Pick pedestrian"), delegate { BeginPicking(PedestrianPickMode.Citizen); });
+            Label(254, 44, 160, 24, ModLanguage.Text("实例 ID（可选）", "Instance ID (optional)"));
             requestedId = InstanceIdField.Add(panel, new Vector3(254, 69), new Vector2(160, 28));
-            requestedId.tooltip = "留空自动分配。原版 1–65535，高位 65536–131071。";
+            requestedId.tooltip = ModLanguage.Text("留空自动分配。原版 1–65535，高位 65536–131071。", "Leave blank for automatic assignment. Native: 1–65535. High: 65536–131071.");
 
-            spawn = Button(12, 106, 127, "在点位生成", Spawn);
-            walk = Button(147, 106, 127, "步行至点位", Walk);
-            delete = Button(282, 106, 132, "删除所选市民", Delete);
-            locate = Button(12, 142, 402, "定位最近自然生成的高位行人", LocateLatestNatural);
+            spawn = Button(12, 106, 127, ModLanguage.Text("在点位生成", "Spawn at point"), Spawn);
+            walk = Button(147, 106, 127, ModLanguage.Text("步行至点位", "Walk to point"), Walk);
+            delete = Button(282, 106, 132, ModLanguage.Text("删除所选市民", "Delete pedestrian"), Delete);
+            locate = Button(12, 142, 402, ModLanguage.Text("定位最近自然生成的高位行人", "Locate Latest Naturally Spawned High-ID Pedestrian"), LocateLatestNatural);
             readout = Label(12, 181, 402, 32, "");
-            status = Label(12, 217, 402, 40, "选点后可生成行人。地图选人后可移动或删除。");
+            status = Label(12, 217, 402, 54, ModLanguage.Text("选点后可生成行人。地图选人后可移动或删除。", "Pick a point to spawn a pedestrian, or pick a pedestrian to move or delete."));
             Refresh();
         }
 
@@ -242,7 +263,7 @@ namespace MoreCitizenInstances
             TargetPoint = point;
             confirmDelete = false;
             StopPicking();
-            SetStatus("已选择点位。可生成行人，或让所选行人步行到这里。");
+            SetStatus(ModLanguage.Text("已选择点位。可生成行人，或让所选行人步行到这里。", "Point selected. Spawn a pedestrian or send the selected pedestrian here."));
             Refresh();
         }
 
@@ -251,7 +272,7 @@ namespace MoreCitizenInstances
             PedestrianSelection selection;
             if (!PedestrianSelection.TryRead(Singleton<CitizenManager>.instance, id, out selection))
             {
-                SetStatus("请点击正在地面步行的普通居民。");
+                SetStatus(ModLanguage.Text("请点击正在地面步行的普通居民。", "Click an ordinary resident walking at ground level."));
                 return;
             }
 
@@ -262,7 +283,7 @@ namespace MoreCitizenInstances
         {
             SetSelection(selection);
             StopPicking();
-            SetStatus("已选中 " + selection.Label);
+            SetStatus(ModLanguage.Text("已选中 ", "Selected ") + selection.Label);
             Refresh();
         }
 
@@ -280,7 +301,7 @@ namespace MoreCitizenInstances
             Vector3 position;
             if (!session.High.TryGetLatestNatural(out selection) || !HighPedestrianRenderer.TryGetPosition(selection, out position))
             {
-                SetStatus("当前没有可定位的自然生成高位行人。");
+                SetStatus(ModLanguage.Text("当前没有可定位的自然生成高位行人。", "No naturally spawned high-ID pedestrian is available."));
                 return;
             }
 
@@ -289,12 +310,12 @@ namespace MoreCitizenInstances
             CameraController camera = ToolsModifierControl.cameraController;
             if (camera == null || !ResidentSelection.TryOpenResidentPanel(resident, position))
             {
-                SetStatus("无法打开该居民的面板，请重试。");
+                SetStatus(ModLanguage.Text("无法打开该居民的面板，请重试。", "Could not open this resident's panel. Try again."));
                 return;
             }
             camera.SetTarget(resident, position, true);
             SelectPedestrian(selection);
-            SetStatus("已定位自然生成的高位行人 · " + selection.Label);
+            SetStatus(ModLanguage.Text("已定位自然生成的高位行人 · ", "Located naturally spawned high-ID pedestrian · ") + selection.Label);
         }
 
         internal static bool BeforeMapInput(DefaultTool __instance, Event __0)
@@ -347,8 +368,8 @@ namespace MoreCitizenInstances
             pickingTool = defaultTool;
             PickMode = mode;
             if (controller.CurrentTool != defaultTool) controller.CurrentTool = defaultTool;
-            SetStatus(mode == PedestrianPickMode.Point ? "左键点选道路或地面 · 右键或 Esc 取消"
-                : "左键点选普通行人 · 右键或 Esc 取消");
+            SetStatus(mode == PedestrianPickMode.Point ? ModLanguage.Text("左键点选道路或地面 · 右键或 Esc 取消", "Left-click a road or the ground. Right-click or Esc to cancel.")
+                : ModLanguage.Text("左键点选普通行人 · 右键或 Esc 取消", "Left-click a pedestrian. Right-click or Esc to cancel."));
             Refresh();
         }
 
@@ -357,7 +378,7 @@ namespace MoreCitizenInstances
             uint id;
             if (!TryParseInstanceId(requestedId.text, out id))
             {
-                SetStatus("请输入 1–131071 的空闲实例 ID，或留空自动分配。");
+                SetStatus(ModLanguage.Text("请输入 1–131071 的空闲实例 ID，或留空自动分配。", "Enter a free instance ID from 1 to 131071, or leave it blank."));
                 return;
             }
 
@@ -391,7 +412,7 @@ namespace MoreCitizenInstances
             if (!confirmDelete)
             {
                 confirmDelete = true;
-                SetStatus("再次点击确认删除 " + Selection.Label + "，包括市民记录。");
+                SetStatus(ModLanguage.Text("再次点击确认删除 ", "Click again to delete ") + Selection.Label + ModLanguage.Text("，包括市民记录。", " and their citizen record."));
                 Refresh();
                 return;
             }
@@ -410,7 +431,7 @@ namespace MoreCitizenInstances
             StopPicking();
             pending = true;
             commandResult = null;
-            SetStatus("已提交操作，等待模拟线程处理。");
+            SetStatus(ModLanguage.Text("已提交操作，等待模拟线程处理。", "Action queued. Waiting for the simulation thread."));
             Refresh();
             Singleton<SimulationManager>.instance.AddAction(delegate
             {
@@ -427,7 +448,7 @@ namespace MoreCitizenInstances
                 catch (Exception exception)
                 {
                     Diagnostics.Record(exception.ToString());
-                    commandResult = new PedestrianResult("操作失败，详情见 output_log.txt。");
+                    commandResult = new PedestrianResult(ModLanguage.Text("操作失败，详情见 output_log.txt。", "Action failed. See output_log.txt for details."));
                     Debug.LogException(exception);
                 }
             });
@@ -438,15 +459,15 @@ namespace MoreCitizenInstances
             if (readout == null)
                 return;
 
-            string selected = Selection.InstanceId == 0 ? "未选中市民" : Selection.Label;
+            string selected = Selection.InstanceId == 0 ? ModLanguage.Text("未选中市民", "No pedestrian selected") : Selection.Label;
             readout.text = selected + "\n" + (TargetPoint.HasValue
-                ? "点位 " + TargetPoint.Value.ToString("F1") : "未选择点位");
+                ? ModLanguage.Text("点位 ", "Point ") + TargetPoint.Value.ToString("F1") : ModLanguage.Text("未选择点位", "No point selected"));
             bool ready = !pending && PickMode == PedestrianPickMode.None;
             spawn.isEnabled = ready && TargetPoint.HasValue;
             walk.isEnabled = ready && TargetPoint.HasValue && Selection.InstanceId != 0;
             delete.isEnabled = ready && Selection.InstanceId != 0;
             locate.isEnabled = ready;
-            delete.text = confirmDelete ? "确认删除" : "删除所选市民";
+            delete.text = confirmDelete ? ModLanguage.Text("确认删除", "Confirm deletion") : ModLanguage.Text("删除所选市民", "Delete pedestrian");
         }
 
         private UILabel Label(float x, float y, float width, float height, string text)

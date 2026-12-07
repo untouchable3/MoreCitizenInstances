@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · [Developer integration guide (Chinese)](MCI_COMPATIBILITY_GUIDE.md)
 
+**Final pre-release: 0.2.25-experimental.** Use Language at the top of the mod settings to switch between Simplified Chinese and English.
+
 ## 1. What the mod does
 
 Adds 65,536 pedestrian instances for ordinary residents in Cities: Skylines 1.
