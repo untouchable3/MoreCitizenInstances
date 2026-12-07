@@ -26,8 +26,6 @@ Please open an issue on GitHub if you encounter a problem. I’ll continue updat
 
 ## 4. Disclaimer
 
-20:07, December 7, 2026
-
 Back up your saves before using this mod.
 
 The author is not responsible for data loss or other problems caused by game updates, mod conflicts, bugs in third-party mods, or corrupted saves.
