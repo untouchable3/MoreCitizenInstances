@@ -1,5 +1,7 @@
 # MCI 第三方模组兼容指南
 
+[English](MCI_COMPATIBILITY_GUIDE.en.md)
+
 适用于《城市：天际线》一代的 More Citizen Instances **0.2.25-experimental**。统计面板、相机和市民工具可以查询高位行人。Watch It! 还可以主动接管自己的实例计数。
 
 ## 本地构建

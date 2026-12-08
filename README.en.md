@@ -1,6 +1,6 @@
 # More Citizen Instances (MCI) — Experimental
 
-[简体中文](README.md) · [Developer integration guide (Chinese)](MCI_COMPATIBILITY_GUIDE.md)
+[简体中文](README.md) · [Developer integration guide](MCI_COMPATIBILITY_GUIDE.en.md)
 
 **Final pre-release: 0.2.25-experimental.** Use Language at the top of the mod settings to switch between Simplified Chinese and English.
 
